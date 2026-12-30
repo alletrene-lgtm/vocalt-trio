@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vocal trio - le défi</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-text: #0f172a;
+      --danger: #ef4444;
+      --danger-text: #ffffff;
+      --border: #475569;
+      --font-size: 1.15rem;
+    }
+
+    body.high-contrast {
+      --bg: #000000;
+      --surface: #000000;
+      --text: #ffff00;
+      --muted: #ffffff;
+      --accent: #ffff00;
+      --accent-text: #000000;
+      --danger: #ff4444;
+      --danger-text: #000000;
+      --border: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: var(--font-size);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.8em;
+    }
+
+    .intro {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02em;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.25em;
+    }
+
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 0 0 12px;
+    }
+
+    legend {
+      font-weight: 700;
+      padding: 0 6px;
+    }
+
+    button, select, input, textarea {
+      min-height: 54px;
+      padding: 12px 16px;
+      font-size: 1em;
+      font-weight: 600;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      width: 100%;
+    }
+
+    textarea {
+      min-height: 84px;
+      resize: vertical;
+      font-weight: 400;
+    }
+
+    input {
+      font-weight: 400;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-size: 1.15em;
+    }
+
+    button.stop {
+      background: var(--danger);
+      color: var(--danger-text);
+      border-color: var(--danger);
+      font-size: 1.1em;
+    }
+
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 4px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .row > * {
+      flex: 1 1 200px;
+    }
+
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 0.9em;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .sr-only-import {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- 1. Titre et présentation -->
+    <h1 id="app-title" tabindex="-1">Vocal trio - le défi</h1>
+    <p id="app-intro" class="intro">Vocal trio vous permet de répondre à des quizz soit en les écoutant soit en les choisissant.</p>
+
+    <!-- 2. Actions vocales principales -->
+    <div class="row" role="group" aria-label="Actions vocales">
+      <button id="btn-listen" class="primary" type="button">Écouter l'énigme</button>
+      <button id="btn-speak-answer" class="primary" type="button">Répondre à la voix</button>
+      <button id="btn-stop" class="stop" type="button">Stop</button>
+    </div>
+
+    <!-- 3. Sélection du trio et de la manche -->
+    <div class="card">
+      <div class="row">
+        <div>
+          <label class="label" for="select-trio">Choisir un trio</label>
+          <select id="select-trio"></select>
+        </div>
+        <div>
+          <label class="label" for="select-round">Choisir l'énigme</label>
+          <select id="select-round">
+            <option value="motMystere">Mot mystère</option>
+            <option value="quizCulturel">Quiz culturel</option>
+            <option value="enigmeLogique">Énigme logique</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Énigme choisie -->
+    <section class="card" aria-live="polite" aria-atomic="true">
+      <div class="label" id="current-meta"></div>
+      <div id="current-prompt"></div>
+      <div id="current-extra" class="feedback" hidden></div>
+    </section>
+
+    <!-- 5. Indice et Langue à Frimousse -->
+    <div class="row" role="group" aria-label="Aides et bonus">
+      <button id="btn-hint" type="button">Indice</button>
+      <button id="btn-frimousse" type="button">Langue à Frimousse</button>
+    </div>
+
+    <!-- 6. Paramétrage -->
+    <div class="row" role="group" aria-label="Paramètres">
+      <button id="btn-voice" type="button" aria-pressed="true">Voix activée : Oui</button>
+      <button id="btn-contrast" type="button" aria-pressed="false">Contraste : Normal</button>
+      <button id="btn-size" type="button">Aa taille</button>
+      <button id="btn-toggle-form" type="button" aria-expanded="false" aria-controls="add-trio-section">Ajouter un trio</button>
+      <button id="btn-import" type="button">Importer un trio</button>
+      <button id="btn-export" type="button">Exporter JSON</button>
+    </div>
+
+    <!-- 7. Formulaire d'ajout de nouvelles énigmes -->
+    <section id="add-trio-section" class="card" hidden aria-label="Ajouter un nouveau trio">
+      <h2>Ajouter un nouveau trio</h2>
+      <form id="form-add-trio">
+        <div class="field">
+          <label class="label" for="new-theme">Thème du trio</label>
+          <input id="new-theme" type="text" required placeholder="Ex. : Bretagne & Mer" />
+        </div>
+
+        <fieldset>
+          <legend>Mot mystère</legend>
+          <div class="field">
+            <label class="label" for="mm-indices">Indices</label>
+            <textarea id="mm-indices" required placeholder="Ex. : 5 lettres. Fruit rouge très courant en été."></textarea>
+          </div>
+          <div class="field">
+            <label class="label" for="mm-reponse">Réponse</label>
+            <input id="mm-reponse" type="text" required placeholder="Ex. : Fraise" />
+          </div>
+          <div class="field">
+            <label class="label" for="mm-variantes">Variantes acceptées (séparées par des virgules)</label>
+            <input id="mm-variantes" type="text" placeholder="Ex. : une fraise, la fraise" />
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Quiz culturel</legend>
+          <div class="field">
+            <label class="label" for="qc-question">Question</label>
+            <textarea id="qc-question" required placeholder="Ex. : Quelle est la capitale de la Bretagne ?"></textarea>
+          </div>
+          <div class="field">
+            <label class="label" for="qc-reponse">Réponse</label>
+            <input id="qc-reponse" type="text" required placeholder="Ex. : Rennes" />
+          </div>
+          <div class="field">
+            <label class="label" for="qc-variantes">Variantes acceptées (séparées par des virgules)</label>
+            <input id="qc-variantes" type="text" placeholder="Ex. : rennes" />
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Énigme logique</legend>
+          <div class="field">
+            <label class="label" for="el-question">Question</label>
+            <textarea id="el-question" required placeholder="Ex. : Je monte quand la pluie descend. Qui suis-je ?"></textarea>
+          </div>
+          <div class="field">
+            <label class="label" for="el-reponse">Réponse</label>
+            <input id="el-reponse" type="text" required placeholder="Ex. : Un parapluie" />
+          </div>
+          <div class="field">
+            <label class="label" for="el-variantes">Variantes acceptées (séparées par des virgules)</label>
+            <input id="el-variantes" type="text" placeholder="Ex. : parapluie, le parapluie" />
+          </div>
+        </fieldset>
+
+        <div class="row">
+          <button type="submit" class="primary">Enregistrer ce trio</button>
+          <button type="button" id="btn-cancel-form">Fermer le formulaire</button>
+        </div>
+      </form>
+    </section>
+
+    <input id="file-import" class="sr-only-import" type="file" accept="application/json,.json" />
+  </main>
+
+  <script>
+    const STORAGE_KEY = "vocaltrio_custom_trios_v1";
+    const ROUND_KEYS = ["motMystere", "quizCulturel", "enigmeLogique"];
+
+    const DATA = {
+      application: "VocalTrio",
+      serie: 2,
+      langue: "fr-FR",
+      trios: [
+        {
+          id: 1,
+          theme: "Nature & Découvertes",
+          motMystere: {
+            indices: "6 lettres. Arbre célèbre pour son écorce blanche qui pèle, présent dans les forêts froides.",
+            reponse: "Bouleau",
+            variantes: ["bouleau", "un bouleau", "le bouleau"]
+          },
+          quizCulturel: {
+            question: "Quel fleuve traverse la ville de Rome en Italie ?",
+            reponse: "Le Tibre",
+            variantes: ["le tibre", "tibre"]
+          },
+          enigmeLogique: {
+            question: "Deux pères et deux fils vont à la pêche et rapportent chacun un poisson, mais il n'y a que trois poissons au total. Comment est-ce possible ?",
+            reponse: "Ils ne sont que trois : le grand-père, le père et le fils.",
+            variantes: ["grand-père père fils", "trois personnes", "trois générations"]
+          }
+        },
+        {
+          id: 2,
+          theme: "Musique & Cinéma",
+          motMystere: {
+            indices: "8 lettres. Instrument à vent en cuivre muni d'une coulisse pour faire glisser le son.",
+            reponse: "Trombone",
+            variantes: ["trombone", "un trombone", "le trombone"]
+          },
+          quizCulturel: {
+            question: "Quel chanteur français a interprété Les Copains d'abord en 1964 ?",
+            reponse: "Georges Brassens",
+            variantes: ["georges brassens", "brassens"]
+          },
+          enigmeLogique: {
+            question: "Qu'est-ce qui a des villes sans maisons, des montagnes sans arbres et de l'eau sans poissons ?",
+            reponse: "Une carte",
+            variantes: ["une carte", "carte", "atlas", "un atlas"]
+          }
+        },
+        {
+          id: 3,
+          theme: "Patrimoine & Histoire",
+          motMystere: {
+            indices: "6 lettres. Pierre taillée dressée verticalement par les hommes de la Préhistoire, célèbre à Carnac.",
+            reponse: "Menhir",
+            variantes: ["menhir", "un menhir", "le menhir"]
+          },
+          quizCulturel: {
+            question: "En quelle année l'homme a-t-il posé le pied sur la Lune pour la première fois ?",
+            reponse: "1969",
+            variantes: ["1969", "mille neuf cent soixante-neuf"]
+          },
+          enigmeLogique: {
+            question: "Plus je sèche, plus je deviens mouillée. Qui suis-je ?",
+            reponse: "Une serviette",
+            variantes: ["une serviette", "serviette", "serviette de bain"]
+          }
+        },
+        {
+          id: 4,
+          theme: "Sciences & Quotidien",
+          motMystere: {
+            indices: "10 lettres. Phénomène naturel qui affiche sept couleurs dans le ciel après la pluie.",
+            reponse: "Arc-en-ciel",
+            variantes: ["arc-en-ciel", "arc en ciel", "un arc-en-ciel"]
+          },
+          quizCulturel: {
+            question: "Quel est le symbole chimique de l'or dans le tableau périodique ?",
+            reponse: "Au",
+            variantes: ["au", "a u"]
+          },
+          enigmeLogique: {
+            question: "J'ai un dos et quatre pieds, mais je ne peux pas marcher. Qui suis-je ?",
+            reponse: "Une chaise",
+            variantes: ["une chaise", "chaise", "un fauteuil"]
+          }
+        },
+        {
+          id: 5,
+          theme: "Gastronomie & Terroir",
+          motMystere: {
+            indices: "9 lettres. Fromage normand à pâte molle et croûte fleurie, souvent vendu dans une boîte ronde en bois.",
+            reponse: "Camembert",
+            variantes: ["camembert", "un camembert", "le camembert"]
+          },
+          quizCulturel: {
+            question: "Quel ingrédient principal donne sa couleur verte au pesto traditionnel de Gênes ?",
+            reponse: "Le basilic",
+            variantes: ["le basilic", "basilic"]
+          },
+          enigmeLogique: {
+            question: "Quel mot commence par un E, finit par un E, mais ne contient le plus souvent qu'une seule lettre ?",
+            reponse: "Une enveloppe",
+            variantes: ["une enveloppe", "enveloppe"]
+          }
+        },
+        {
+          id: 6,
+          theme: "Littérature & Langue française",
+          motMystere: {
+            indices: "11 lettres. Figure de style qui rapproche deux éléments avec comme, tel ou pareil à.",
+            reponse: "Comparaison",
+            variantes: ["comparaison", "une comparaison", "la comparaison"]
+          },
+          quizCulturel: {
+            question: "Qui est l'auteur du roman Le Petit Prince, publié en 1943 ?",
+            reponse: "Antoine de Saint-Exupéry",
+            variantes: ["saint-exupéry", "antoine de saint-exupéry", "saint exupery"]
+          },
+          enigmeLogique: {
+            question: "Si vous doublez le coureur en deuxième position pendant une course, à quelle place vous trouvez-vous ?",
+            reponse: "En deuxième position",
+            variantes: ["deuxième", "2e", "en deuxième position"]
+          }
+        },
+        {
+          id: 7,
+          theme: "Géographie & Voyages",
+          motMystere: {
+            indices: "7 lettres. Vent chaud et sec soufflant parfois du Sahara vers la Méditerranée.",
+            reponse: "Sirocco",
+            variantes: ["sirocco", "le sirocco", "un sirocco"]
+          },
+          quizCulturel: {
+            question: "Quelle est la capitale du Portugal ?",
+            reponse: "Lisbonne",
+            variantes: ["lisbonne"]
+          },
+          enigmeLogique: {
+            question: "Un coq pond un œuf exactement sur la pointe du toit d'une grange. De quel côté va-t-il rouler ?",
+            reponse: "D'aucun côté, un coq ne pond pas d'œufs",
+            variantes: ["aucun", "un coq ne pond pas", "pas d'œuf"]
+          }
+        },
+        {
+          id: 8,
+          theme: "Arts & Curiosités",
+          motMystere: {
+            indices: "7 lettres. Art japonais du pliage de papier sans colle ni ciseaux.",
+            reponse: "Origami",
+            variantes: ["origami", "l'origami", "un origami"]
+          },
+          quizCulturel: {
+            question: "Quel peintre néerlandais est célèbre pour son tableau La Nuit étoilée ?",
+            reponse: "Vincent van Gogh",
+            variantes: ["van gogh", "vincent van gogh"]
+          },
+          enigmeLogique: {
+            question: "Quel objet peut faire le tour du monde tout en restant dans le même coin ?",
+            reponse: "Un timbre",
+            variantes: ["un timbre", "timbre", "timbre-poste"]
+          }
+        }
+      ]
+    };
+
+    const state = {
+      trioIndex: 0,
+      roundKey: "motMystere",
+      voiceEnabled: true,
+      highContrast: false,
+      fontSizes: [1.15, 1.35, 1.6],
+      fontIndex: 0,
+      autoMode: false,
+      waitingContinue: false,
+      attempt: 1,
+      maxAttempts: 2,
+      sessionToken: 0,
+      activeRecognition: null
+    };
+
+    const elTrio = document.getElementById("select-trio");
+    const elRound = document.getElementById("select-round");
+    const elMeta = document.getElementById("current-meta");
+    const elPrompt = document.getElementById("current-prompt");
+    const elExtra = document.getElementById("current-extra");
+    const elFormSection = document.getElementById("add-trio-section");
+    const elToggleForm = document.getElementById("btn-toggle-form");
+    const elForm = document.getElementById("form-add-trio");
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9\s-]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function cancelRecognition() {
+      if (state.activeRecognition) {
+        try {
+          state.activeRecognition.abort();
+        } catch {}
+        state.activeRecognition = null;
+      }
+    }
+
+    function stopChallenge(announce = true) {
+      state.sessionToken += 1;
+      state.autoMode = false;
+      state.waitingContinue = false;
+      state.attempt = 1;
+      cancelRecognition();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (announce) {
+        elExtra.hidden = false;
+        elExtra.textContent = "Défi arrêté. Vous pouvez choisir vos questions manuellement.";
+        speak("Défi arrêté.", null, state.sessionToken);
+      }
+    }
+
+    function speak(text, onDone, expectedToken = state.sessionToken) {
+      if (!state.voiceEnabled || !("speechSynthesis" in window)) {
+        if (expectedToken === state.sessionToken && typeof onDone === "function") onDone();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "fr-FR";
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        if (expectedToken === state.sessionToken && typeof onDone === "function") onDone();
+      };
+      utter.onend = done;
+      utter.onerror = done;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function loadSavedCustomTrios() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved) && saved.length > 0) {
+          DATA.trios.push(...saved);
+        }
+      } catch {}
+    }
+
+    function saveCustomTrio(trio) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const saved = raw ? JSON.parse(raw) : [];
+        saved.push(trio);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      } catch {}
+    }
+
+    function parseVariantes(text, reponse) {
+      const list = text
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean);
+      if (!list.some((v) => v.toLowerCase() === reponse.toLowerCase())) {
+        list.unshift(reponse.toLowerCase());
+      }
+      return list;
+    }
+
+    function getCurrentRound() {
+      const trio = DATA.trios[state.trioIndex];
+      return { trio, item: trio[state.roundKey] };
+    }
+
+    function pickRandomTrioAndRound() {
+      const trioIndex = Math.floor(Math.random() * DATA.trios.length);
+      const roundKey = ROUND_KEYS[Math.floor(Math.random() * ROUND_KEYS.length)];
+      state.trioIndex = trioIndex;
+      state.roundKey = roundKey;
+      elTrio.value = String(trioIndex);
+      elRound.value = roundKey;
+      state.attempt = 1;
+      state.waitingContinue = false;
+      renderCurrent();
+    }
+
+    function populateTrios() {
+      elTrio.innerHTML = "";
+      DATA.trios.forEach((t, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `Trio ${t.id} — ${t.theme}`;
+        elTrio.appendChild(opt);
+      });
+      elTrio.value = state.trioIndex;
+    }
+
+    function renderCurrent() {
+      const { trio, item } = getCurrentRound();
+      const labels = {
+        motMystere: "Mot mystère",
+        quizCulturel: "Quiz culturel",
+        enigmeLogique: "Énigme logique"
+      };
+      elMeta.textContent = `Trio ${trio.id} (${trio.theme}) • ${labels[state.roundKey]}`;
+      elPrompt.textContent = item.question || item.indices;
+      elExtra.hidden = true;
+      elExtra.textContent = "";
+    }
+
+    function showExtra(text, readAloud = true, onDone, expectedToken = state.sessionToken) {
+      elExtra.hidden = false;
+      elExtra.textContent = text;
+      if (readAloud) {
+        speak(text, onDone, expectedToken);
+      } else if (expectedToken === state.sessionToken && typeof onDone === "function") {
+        onDone();
+      }
+    }
+
+    function isAnswerCorrect(spoken, item) {
+      const s = normalizeText(spoken);
+      if (!s) return false;
+      const accepted = [item.reponse, ...(item.variantes || [])]
+        .map(normalizeText)
+        .filter(Boolean);
+      return accepted.some((v) => s === v || s.includes(v) || v.includes(s));
+    }
+
+    function classifyContinueAnswer(spoken) {
+      const s = normalizeText(spoken);
+      if (!s) return null;
+      const yesWords = ["oui", "ouais", "ok", "okay", "d accord", "encore", "suivant", "continue", "bien sur", "volontiers"];
+      const noWords = ["non", "stop", "arreter", "arrete", "fini", "assez", "plus"];
+      if (noWords.some((w) => s === w || s.startsWith(w + " ") || s.includes(" " + w))) return "no";
+      if (yesWords.some((w) => s === w || s.startsWith(w + " ") || s.includes(" " + w))) return "yes";
+      return null;
+    }
+
+    function listenOnce(promptSpeak, onTranscript, onError, expectedToken = state.sessionToken) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        if (expectedToken === state.sessionToken && typeof onError === "function") onError();
+        return;
+      }
+
+      cancelRecognition();
+
+      const startRecognition = () => {
+        if (expectedToken !== state.sessionToken) return;
+        const rec = new SpeechRec();
+        state.activeRecognition = rec;
+        rec.lang = "fr-FR";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        rec.onresult = (e) => {
+          state.activeRecognition = null;
+          if (expectedToken !== state.sessionToken) return;
+          const transcript = e.results?.[0]?.[0]?.transcript || "";
+          if (typeof onTranscript === "function") onTranscript(transcript);
+        };
+        rec.onerror = () => {
+          state.activeRecognition = null;
+          if (expectedToken !== state.sessionToken) return;
+          if (typeof onError === "function") onError();
+        };
+        rec.onend = () => {
+          if (state.activeRecognition === rec) state.activeRecognition = null;
+        };
+        try {
+          rec.start();
+        } catch {
+          state.activeRecognition = null;
+          if (expectedToken === state.sessionToken && typeof onError === "function") onError();
+        }
+      };
+
+      if (promptSpeak) {
+        speak(promptSpeak, () => setTimeout(startRecognition, 180), expectedToken);
+      } else {
+        startRecognition();
+      }
+    }
+
+    function askContinueQuestion(expectedToken = state.sessionToken) {
+      if (expectedToken !== state.sessionToken || !state.autoMode) return;
+      state.waitingContinue = true;
+      const prompt = "Vous voulez continuer ?";
+      showExtra(
+        prompt,
+        true,
+        () => {
+          listenOnce(
+            null,
+            (spoken) => {
+              const decision = classifyContinueAnswer(spoken);
+              if (decision === "yes") {
+                startRandomAutoQuestion();
+              } else if (decision === "no") {
+                stopChallenge(false);
+                showExtra("D'accord, le questionnement automatique s'arrête. Vous pouvez choisir vos questions manuellement.", true, null, state.sessionToken);
+              } else {
+                showExtra(
+                  `Je n'ai pas compris « ${spoken} ». Répondez oui ou non, ou cliquez sur Répondre à la voix.`,
+                  true,
+                  () => {
+                    if (state.autoMode && state.waitingContinue && expectedToken === state.sessionToken) {
+                      listenOnce(
+                        null,
+                        (s2) => {
+                          const d2 = classifyContinueAnswer(s2);
+                          if (d2 === "yes") startRandomAutoQuestion();
+                          else {
+                            stopChallenge(false);
+                            showExtra("Questionnement automatique arrêté.", true, null, state.sessionToken);
+                          }
+                        },
+                        null,
+                        expectedToken
+                      );
+                    }
+                  },
+                  expectedToken
+                );
+              }
+            },
+            () => {
+              showExtra("Je n'ai pas pu écouter votre réponse. Cliquez sur Répondre à la voix pour dire oui ou non.", false, null, expectedToken);
+            },
+            expectedToken
+          );
+        },
+        expectedToken
+      );
+    }
+
+    function handleAnswerFlow(spoken, isAuto, expectedToken = state.sessionToken) {
+      if (expectedToken !== state.sessionToken) return;
+      const { item } = getCurrentRound();
+      const ok = isAnswerCorrect(spoken, item);
+
+      if (ok) {
+        state.waitingContinue = false;
+        const msg = `Bravo ! Vous avez répondu « ${spoken} ».`;
+        if (isAuto && state.autoMode) {
+          showExtra(msg, true, () => askContinueQuestion(expectedToken), expectedToken);
+        } else {
+          showExtra(msg, true, null, expectedToken);
+        }
+        return;
+      }
+
+      if (isAuto && state.autoMode && state.attempt < state.maxAttempts) {
+        state.attempt += 1;
+        const msg = `Deuxième essai. (Vous avez dit « ${spoken} ».)`;
+        showExtra(
+          msg,
+          true,
+          () => {
+            listenOnce(
+              null,
+              (secondSpoken) => handleAnswerFlow(secondSpoken, true, expectedToken),
+              () => {
+                showExtra(`Deuxième essai : la bonne réponse est ${item.reponse}.`, true, () => askContinueQuestion(expectedToken), expectedToken);
+              },
+              expectedToken
+            );
+          },
+          expectedToken
+        );
+        return;
+      }
+
+      const msg = `La bonne réponse est : ${item.reponse}.`;
+      if (isAuto && state.autoMode) {
+        showExtra(msg, true, () => askContinueQuestion(expectedToken), expectedToken);
+      } else {
+        showExtra(`Vous avez dit « ${spoken} ». ${msg}`, true, null, expectedToken);
+      }
+    }
+
+    function startRandomAutoQuestion() {
+      state.sessionToken += 1;
+      const token = state.sessionToken;
+      cancelRecognition();
+      state.autoMode = true;
+      pickRandomTrioAndRound();
+      const { trio, item } = getCurrentRound();
+      const text = item.question || `Mot mystère : ${item.indices}`;
+      showExtra(`Trio ${trio.id} : ${text}`, false, null, token);
+      speak(
+        text,
+        () => {
+          if (!state.autoMode || token !== state.sessionToken) return;
+          listenOnce(
+            null,
+            (spoken) => handleAnswerFlow(spoken, true, token),
+            () => {
+              const { item: currentItem } = getCurrentRound();
+              showExtra(
+                `Reconnaissance vocale indisponible. La bonne réponse est : ${currentItem.reponse}.`,
+                true,
+                () => {
+                  if (state.autoMode && token === state.sessionToken) askContinueQuestion(token);
+                },
+                token
+              );
+            },
+            token
+          );
+        },
+        token
+      );
+    }
+
+    document.getElementById("btn-listen").addEventListener("click", () => {
+      startRandomAutoQuestion();
+    });
+
+    document.getElementById("btn-stop").addEventListener("click", () => {
+      stopChallenge(true);
+    });
+
+    document.getElementById("btn-speak-answer").addEventListener("click", () => {
+      const token = state.sessionToken;
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const { item } = getCurrentRound();
+      if (!SpeechRec) {
+        showExtra(`Reconnaissance vocale indisponible ici. Réponse : ${item.reponse}`, true, null, token);
+        return;
+      }
+      if (state.waitingContinue) {
+        listenOnce(
+          "Oui ou non ?",
+          (spoken) => {
+            const decision = classifyContinueAnswer(spoken);
+            if (decision === "yes") startRandomAutoQuestion();
+            else {
+              stopChallenge(false);
+              showExtra("Questionnement automatique arrêté.", true, null, state.sessionToken);
+            }
+          },
+          () => showExtra("Je n'ai pas entendu.", true, null, token),
+          token
+        );
+        return;
+      }
+
+      listenOnce(
+        "Je vous écoute.",
+        (spoken) => handleAnswerFlow(spoken, state.autoMode, token),
+        () => showExtra(`Je n'ai pas bien entendu. Réponse : ${item.reponse}`, true, null, token),
+        token
+      );
+    });
+
+    elTrio.addEventListener("change", () => {
+      stopChallenge(false);
+      state.trioIndex = Number(elTrio.value);
+      renderCurrent();
+    });
+
+    elRound.addEventListener("change", () => {
+      stopChallenge(false);
+      state.roundKey = elRound.value;
+      renderCurrent();
+    });
+
+    document.getElementById("btn-hint").addEventListener("click", () => {
+      const { item } = getCurrentRound();
+      const hint = state.roundKey === "motMystere"
+        ? `Indice : ${item.indices}`
+        : `Première lettre de la réponse : ${item.reponse.trim().charAt(0).toUpperCase()}.`;
+      showExtra(hint);
+    });
+
+    document.getElementById("btn-frimousse").addEventListener("click", () => {
+      const { item } = getCurrentRound();
+      const msg = `Langue à Frimousse : ronronnement complice ! La réponse du défi est ${item.reponse}.`;
+      showExtra(msg);
+    });
+
+    const btnVoice = document.getElementById("btn-voice");
+    btnVoice.addEventListener("click", () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      btnVoice.setAttribute("aria-pressed", String(state.voiceEnabled));
+      btnVoice.textContent = `Voix activée : ${state.voiceEnabled ? "Oui" : "Non"}`;
+      if (state.voiceEnabled) speak("Voix activée.");
+    });
+
+    const btnContrast = document.getElementById("btn-contrast");
+    btnContrast.addEventListener("click", () => {
+      state.highContrast = !state.highContrast;
+      document.body.classList.toggle("high-contrast", state.highContrast);
+      btnContrast.setAttribute("aria-pressed", String(state.highContrast));
+      btnContrast.textContent = `Contraste : ${state.highContrast ? "Élevé" : "Normal"}`;
+      speak(state.highContrast ? "Contraste élevé activé." : "Contraste normal.");
+    });
+
+    const btnSize = document.getElementById("btn-size");
+    btnSize.addEventListener("click", () => {
+      state.fontIndex = (state.fontIndex + 1) % state.fontSizes.length;
+      const scale = state.fontSizes[state.fontIndex];
+      document.documentElement.style.setProperty("--font-size", `${scale}rem`);
+      speak(`Taille du texte réglée à ${Math.round(scale * 100)} pour cent.`);
+    });
+
+    function toggleForm(forceState) {
+      const willOpen = typeof forceState === "boolean" ? forceState : elFormSection.hidden;
+      elFormSection.hidden = !willOpen;
+      elToggleForm.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        document.getElementById("new-theme").focus();
+        speak("Formulaire d'ajout d'un trio ouvert.");
+      } else {
+        elToggleForm.focus();
+      }
+    }
+
+    elToggleForm.addEventListener("click", () => toggleForm());
+    document.getElementById("btn-cancel-form").addEventListener("click", () => toggleForm(false));
+
+    elForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nextId = DATA.trios.reduce((max, t) => Math.max(max, Number(t.id) || 0), 0) + 1;
+      const mmReponse = document.getElementById("mm-reponse").value.trim();
+      const qcReponse = document.getElementById("qc-reponse").value.trim();
+      const elReponse = document.getElementById("el-reponse").value.trim();
+
+      const newTrio = {
+        id: nextId,
+        theme: document.getElementById("new-theme").value.trim(),
+        motMystere: {
+          indices: document.getElementById("mm-indices").value.trim(),
+          reponse: mmReponse,
+          variantes: parseVariantes(document.getElementById("mm-variantes").value, mmReponse)
+        },
+        quizCulturel: {
+          question: document.getElementById("qc-question").value.trim(),
+          reponse: qcReponse,
+          variantes: parseVariantes(document.getElementById("qc-variantes").value, qcReponse)
+        },
+        enigmeLogique: {
+          question: document.getElementById("el-question").value.trim(),
+          reponse: elReponse,
+          variantes: parseVariantes(document.getElementById("el-variantes").value, elReponse)
+        }
+      };
+
+      DATA.trios.push(newTrio);
+      saveCustomTrio(newTrio);
+      populateTrios();
+      state.trioIndex = DATA.trios.length - 1;
+      elTrio.value = state.trioIndex;
+      renderCurrent();
+      elForm.reset();
+      toggleForm(false);
+      showExtra(`Trio ${newTrio.id} ajouté : ${newTrio.theme}.`);
+    });
+
+    const fileInput = document.getElementById("file-import");
+    document.getElementById("btn-import").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const incoming = Array.isArray(parsed.trios) ? parsed.trios : (Array.isArray(parsed) ? parsed : [parsed]);
+        DATA.trios.push(...incoming);
+        populateTrios();
+        state.trioIndex = DATA.trios.length - 1;
+        elTrio.value = state.trioIndex;
+        renderCurrent();
+        showExtra(`${incoming.length} trio(s) importé(s).`);
+      } catch {
+        showExtra("Impossible de lire ce fichier JSON.");
+      }
+      fileInput.value = "";
+    });
+
+    document.getElementById("btn-export").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "vocaltrio-serie-2.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showExtra("Export JSON lancé.", false);
+      speak("Export JSON terminé.");
+    });
+
+    loadSavedCustomTrios();
+    populateTrios();
+    renderCurrent();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
